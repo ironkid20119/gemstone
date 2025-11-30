@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>gemstone clicker</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font family -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117; /* Dark background */
+            color: #e5e7eb;
+            user-select: none;
+            touch-action: manipulation; /* Improves touch responsiveness */
+        }
+        /* Custom Glowing Button Style for the Main Gemstone */
+        .gem-button {
+            transition: all 0.1s ease;
+            box-shadow: 0 0 20px rgba(0, 255, 128, 0.6), 0 0 50px rgba(0, 255, 128, 0.3);
+            background: radial-gradient(circle at 50% 50%, #00ff80, #00b35a);
+            border: 4px solid #00ff80;
+        }
+        .gem-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 10px rgba(0, 255, 128, 0.9), 0 0 30px rgba(0, 255, 128, 0.5);
+        }
+        /* Style for upgrade buttons */
+        .upgrade-card {
+            transition: transform 0.1s;
+        }
+        .upgrade-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 255, 128, 0.1), 0 4px 6px -2px rgba(0, 255, 128, 0.05);
+        }
+        .upgrade-card:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        /* Style for the cooldown progress bar */
+        .cooldown-bar {
+            height: 8px;
+            background-color: #1f2937;
+            border-radius: 4px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+        .cooldown-progress {
+            height: 100%;
+            background-color: #f97316; /* Orange */
+            transition: width 0.1s linear;
+        }
+        /* Crit Text Animation */
+        .crit-text {
+            color: #ff33ff; /* Pink/Magenta for Crit */
+            text-shadow: 0 0 5px #ff00ff, 0 0 15px #ff00ff;
+            font-size: 2xl;
+        }
+        /* Obamium Styles */
+        .obamium-card {
+            background-color: #3f3f46; /* Gray-700 equivalent */
+            border-color: #0d9488; /* Teal-600 */
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-6 flex flex-col items-center">
+
+    <div class="w-full max-w-6xl">
+        <!-- Header & Gemstone Counter -->
+        <header class="text-center mb-8 p-4 bg-gray-800/50 rounded-xl shadow-lg">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-[#00ff80]">The Gemstone Mine (Obamium Reset)</h1>
+            <p class="text-xl mt-2 text-gray-400">Start clicking to build your mining empire!</p>
+
+            <div id="gemstoneDisplay" class="mt-6 p-4 bg-gray-900 rounded-lg border-2 border-[#00ff80]">
+                <!-- Prestige Info -->
+                <div class="flex flex-col sm:flex-row justify-center space-y-2 sm:space-y-0 sm:space-x-8 mb-4">
+                    <div class="text-xl text-fuchsia-400 font-bold">
+                        💎 Diamonds: <span id="diamondCount">0</span> (<span id="diamondBoostDisplay">1x</span> Boost)
+                    </div>
+                    <div class="text-xl text-teal-400 font-bold">
+                        ⚫ Obamium: <span id="obamiumCount">0</span> (x<span id="obamiumMultiplierDisplay">1</span> Gem Gain)
+                    </div>
+                </div>
+
+                <p class="text-3xl sm:text-4xl font-mono">
+                    You have: <span id="gemstoneCount" class="font-bold text-yellow-300">0 gemstones</span>
+                </p>
+                <div class="flex flex-wrap justify-center space-x-4 sm:space-x-6 mt-2 text-sm sm:text-base text-gray-400">
+                    <p>Click: <span id="gpcDisplay">1</span>/click</p>
+                    <p>Crit Chance: <span id="critChanceDisplay">0.00</span>% (x500)</p>
+                    <p>Passive: <span id="gpsDisplay">0.0</span>/sec</p>
+                    <p>Explosives: <span id="explosivesOutputDisplay">0</span>/hit</p>
+                </div>
+                <div class="text-center text-sm font-semibold text-cyan-400 mt-2">
+                    Total Global Multiplier: x<span id="globalMultiplierDisplay">1.0</span>
+                </div>
+                <!-- Cooldown Indicator -->
+                <div id="explosivesCooldownContainer" class="hidden mt-3 max-w-sm mx-auto text-sm">
+                    <p class="text-orange-400">Explosion Cooldown: <span id="explosivesTimeRemaining">10.0</span>s</p>
+                    <div class="cooldown-bar">
+                        <div id="explosivesProgressBar" class="cooldown-progress"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Obamium Prestige Section (Highest Tier) -->
+        <section class="mb-8 p-4 obamium-card rounded-xl shadow-2xl border border-teal-600">
+            <h2 class="text-2xl font-bold mb-3 text-teal-300">⚫ Obamium Prestige: THE TOTAL RESET</h2>
+            <p class="text-sm text-gray-300 mb-3 font-extrabold text-red-300">
+                WARNING: This resets ALL progress below Obamium, including Gemstones, Diamonds, Crit Chance, and Total Earned!
+            </p>
+            <p class="text-lg font-mono text-white mb-4">
+                Current Gemstones: <span id="currentObamiumGemstonesDisplay" class="text-yellow-300">0</span> / 1.00 Qa
+                (Potential Gain: <span id="obamiumToGainDisplay">0</span> Obamium)
+            </p>
+            <button id="obamiumResetButton" onclick="resetGameForObamium()" disabled
+                    class="w-full p-4 bg-teal-700 hover:bg-teal-600 text-white font-extrabold rounded-lg transition disabled:bg-gray-600 disabled:opacity-50">
+                Prestige for Obamium (Gain 0)
+            </button>
+        </section>
+        
+        <!-- Diamond Prestige Section -->
+        <section class="mb-8 p-4 bg-fuchsia-900/40 rounded-xl shadow-2xl border border-fuchsia-700">
+            <h2 class="text-2xl font-bold mb-3 text-fuchsia-300">💎 Diamond Prestige: Mine Reset</h2>
+            <p class="text-sm text-gray-300 mb-3">Resetting costs all current gemstone progress but keeps your Diamonds, Obamium, Crit Chance, and Total Earned.</p>
+            <p class="text-lg font-mono text-white mb-4">
+                Current Gemstones: <span id="currentGemstonesDisplay" class="text-yellow-300">0</span> / 100,000
+                (Potential Gain: <span id="diamondsToGainDisplay">0</span> Diamond(s))
+            </p>
+            <button id="resetButton" onclick="resetGameForDiamonds()" disabled
+                    class="w-full p-4 bg-fuchsia-700 hover:bg-fuchsia-600 text-white font-extrabold rounded-lg transition disabled:bg-gray-600 disabled:opacity-50">
+                Prestige & Reset (Gain 0 Diamond)
+            </button>
+        </section>
+
+        <!-- Main Clicker Area -->
+        <section class="mb-8 flex justify-center">
+            <button id="clickButton" onclick="clickGemstone()"
+                    class="gem-button w-48 h-48 sm:w-64 sm:h-64 rounded-full flex items-center justify-center font-extrabold text-2xl text-gray-900 active:ring-4 active:ring-offset-4 active:ring-[#00ff80] active:ring-offset-gray-900 shadow-xl">
+                Mine Gemstone
+            </button>
+        </section>
+
+        <!-- Upgrades Section -->
+        <section class="bg-gray-800 p-4 sm:p-6 rounded-xl shadow-2xl mb-8">
+            <h2 class="text-3xl font-bold mb-4 text-[#00ff80]">Upgrades & Automation</h2>
+            <div id="upgradesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
+                
+                <!-- Upgrade 1: Pickaxe Power (Click rate) -->
+                <div id="upgrade1Card" class="upgrade-card p-4 bg-gray-700 rounded-lg shadow-md border-l-4 border-yellow-500">
+                    <h3 class="text-xl font-semibold">💎 Pickaxe Power</h3>
+                    <p class="text-sm text-gray-400 mt-1">Increases your base GPC by 1.</p>
+                    <p class="text-sm mt-2 text-yellow-300">Base GPC: <span id="currentGPC">1</span></p>
+                    <button id="buyUpgrade1" onclick="buyUpgrade(1)" disabled
+                            class="w-full mt-3 p-3 bg-yellow-600 hover:bg-yellow-500 text-white font-bold rounded-lg disabled:bg-gray-600 disabled:opacity-50">
+                        Buy for <span id="costUpgrade1">10</span> gemstones
+                    </button>
+                </div>
+
+                <!-- Upgrade 2: Auto-Miner Deployment (Passive units) -->
+                <div id="upgrade2Card" class="upgrade-card p-4 bg-gray-700 rounded-lg shadow-md border-l-4 border-blue-500">
+                    <h3 class="text-xl font-semibold">⛏️ Auto-Miner</h3>
+                    <p class="text-sm text-gray-400 mt-1">Deploys a miner generating <span id="minerRateDisplay">1.0</span> gemstones/sec passively.</p>
+                    <p class="text-sm mt-2 text-blue-300">Current Miners: <span id="currentMiners">0</span></p>
+                    <button id="buyUpgrade2" onclick="buyUpgrade(2)" disabled
+                            class="w-full mt-3 p-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg disabled:bg-gray-600 disabled:opacity-50">
+                        Buy for <span id="costUpgrade2">50</span> gemstones 
+                    </button>
+                </div>
+
+                <!-- Upgrade 3: Reinforced Pickaxes (Passive rate boost) -->
+                <div id="upgrade3Card" class="upgrade-card p-4 bg-gray-700 rounded-lg shadow-md border-l-4 border-green-500">
+                    <h3 class="text-xl font-semibold">🔨 Reinforced Pickaxes</h3>
+                    <p class="text-sm text-gray-400 mt-1">Boosts the efficiency of Auto-Miners by +1.0 GPS per miner.</p>
+                    <p class="text-sm mt-2 text-green-300">Current Rate: +<span id="currentMinerGpsRate">1.0</span> GPS/miner</p>
+                    <button id="buyUpgrade3" onclick="buyUpgrade(3)" disabled
+                            class="w-full mt-3 p-3 bg-green-600 hover:bg-green-500 text-white font-bold rounded-lg disabled:bg-gray-600 disabled:opacity-50">
+                        Buy for <span id="costUpgrade3">500</span> gemstones
+                    </button>
+                </div>
+
+                <!-- Upgrade 4: Drill (High-Tier Unit) -->
+                <div id="upgrade4Card" class="upgrade-card p-4 bg-gray-700 rounded-lg shadow-md border-l-4 border-red-500">
+                    <h3 class="text-xl font-semibold">⚙️ Drill</h3>
+                    <p class="text-sm text-gray-400 mt-1">Each drill provides 25.0 GPS and 12.5 GPC (pre-boost).</p>
+                    <p class="text-sm mt-2 text-red-300">Current Drills: <span id="currentDrills">0</span> (Drill Multiplier: <span id="drillMultiplierDisplay">1.0</span>x)</p>
+                    <button id="buyUpgrade4" onclick="buyUpgrade(4)" disabled
+                            class="w-full mt-3 p-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg disabled:bg-gray-600 disabled:opacity-50">
+                        Buy for <span id="costUpgrade4">1000</span> gemstones
+                    </button>
+                </div>
+
+                <!-- Upgrade 5: Drill Improvement (Multiplier) -->
+                <div id="upgrade5Card" class="upgrade-card p-4 bg-gray-700 rounded-lg shadow-md border-l-4 border-purple-500">
+                    <h3 class="text-xl font-semibold">✨ Drill Improvement</h3>
+                    <p class="text-sm text-gray-400 mt-1">Increases Drill efficiency by an additive +1.5x multiplier.</p>
+                    <p class="text-sm mt-2 text-purple-300">Improvements: <span id="currentDrillImprovements">0</span></p>
+                    <button id="buyUpgrade5" onclick="buyUpgrade(5)" disabled
+                            class="w-full mt-3 p-3 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-lg disabled:bg-gray-600 disabled:opacity-50">
+                        Buy for <span id="costUpgrade5">5000</span> gemstones
+                    </button>
+                </div>
+                
+                <!-- Upgrade 6: Explosives (Timed Passive Unit/Improvement) -->
+                <div id="upgrade6Card" class="upgrade-card p-4 bg-gray-700 rounded-lg shadow-md border-l-4 border-orange-500">
+                    <h3 class="text-xl font-semibold">💥 Explosives</h3>
+                    <p class="text-sm text-gray-400 mt-1">Powerful timed explosion. Output +0.1x, Cooldown -0.5s (min 5s).</p>
+                    <p class="text-sm mt-2 text-orange-300">Current Level: <span id="currentExplosivesLevel">0</span> (Base Output: <span id="explosivesCurrentOutputDisplay">25,000</span>)</p>
+                    <button id="buyUpgrade6" onclick="buyUpgrade(6)" disabled
+                            class="w-full mt-3 p-3 bg-orange-600 hover:bg-orange-500 text-white font-bold rounded-lg disabled:bg-gray-600 disabled:opacity-50">
+                        Buy for <span id="costUpgrade6">25000</span> gemstones
+                    </button>
+                </div>
+
+                <!-- Upgrade 7: Better Gemstone Searchers (NEW HIGH-TIER) -->
+                <div id="upgrade7Card" class="upgrade-card p-4 bg-gray-700 rounded-lg shadow-md border-l-4 border-cyan-500">
+                    <h3 class="text-xl font-semibold text-cyan-400">🔍 Better Gemstone Searchers</h3>
+                    <p class="text-sm text-gray-400 mt-1">Multiplies ALL income by an additive +2.5x flat number per level.</p>
+                    <p class="text-sm mt-2 text-cyan-300">Current Multiplier: <span id="currentSearcherMultiplier">1.0</span>x (Level <span id="currentSearcherLevel">0</span>)</p>
+                    <button id="buyUpgrade7" onclick="buyUpgrade(7)" disabled
+                            class="w-full mt-3 p-3 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg disabled:bg-gray-600 disabled:opacity-50">
+                        Buy for <span id="costUpgrade7">100,000</span> gemstones
+                    </button>
+                </div>
+
+                <!-- Upgrade A: Critical Chance (DIAMOND UPGRADE) -->
+                <div id="upgradeACard" class="upgrade-card p-4 bg-gray-700 rounded-lg shadow-md border-l-4 border-fuchsia-500">
+                    <h3 class="text-xl font-semibold text-fuchsia-400">✨ Critical Chance (A)</h3>
+                    <p class="text-sm text-gray-400 mt-1">Increases click Critical Chance by +0.05% per upgrade (Max 5.00%). Crit is x500.</p>
+                    <p class="text-sm mt-2 text-fuchsia-300">Current Chance: <span id="currentCritChance">0.00</span>% (Level <span id="currentCritLevel">0</span>/100)</p>
+                    <button id="buyUpgradeA" onclick="buyUpgrade('A')" disabled
+                            class="w-full mt-3 p-3 bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold rounded-lg disabled:bg-gray-600 disabled:opacity-50">
+                        Buy for <span id="costUpgradeA">1</span> Diamond
+                    </button>
+                </div>
+
+
+            </div>
+        </section>
+
+        <!-- Save/Load Section -->
+        <section class="bg-gray-800 p-4 sm:p-6 rounded-xl shadow-2xl">
+            <h2 class="text-3xl font-bold mb-4 text-[#00ff80]">Save & Share Data</h2>
+            <p class="text-gray-400 mb-4">Export your game state below to save or share your progress (e.g., via GitHub Gist or a text file). Data automatically saves to your browser's local storage every 5 seconds.</p>
+            <textarea id="saveDataField" rows="4" class="w-full p-3 bg-gray-900 text-sm font-mono rounded-lg border border-gray-600 resize-none mb-3" readonly placeholder="Your encoded save string will appear here..."></textarea>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button onclick="exportSave()" class="flex-1 p-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg transition">
+                    Export / Copy Save String
+                </button>
+                <button onclick="importSavePrompt()" class="flex-1 p-3 bg-yellow-600 hover:bg-yellow-500 text-white font-bold rounded-lg transition">
+                    Import Save String
+                </button>
+                <button onclick="hardReset()" class="flex-1 p-3 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg transition">
+                    Hard Reset (DANGER!)
+                </button>
+            </div>
+        </section>
+
+
+        <!-- Message Box for Feedback -->
+        <div id="messageBox" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-green-700 text-white p-3 rounded-lg shadow-xl hidden transition-opacity duration-300 ease-out z-50">
+            <!-- Messages appear here -->
+        </div>
+    </div>
+
+    <!-- The actual game script -->
+    <script>
+        // --- Game State ---
+        let game = {
+            gemstones: 0,
+            gpc: 1, 
+            miners: 0,
+            minerGpsRate: 1.0, 
+            drills: 0, 
+            drillImprovementCount: 0, 
+            
+            // Prestige Variables
+            diamonds: 0,
+            obamium: 0, // Obamium count
+            totalGemstonesEarned: 0, 
+            critChanceLevel: 0, 
+            critChanceMaxLevel: 100, 
+
+            // New Searcher Variables
+            gemstoneSearcherCount: 0,
+
+            // Fixed base rates and constants
+            drillGpcRate: 12.5, 
+            drillGpsRate: 25.0, 
+            explosivesBaseOutput: 25000, 
+            explosivesBaseCooldown: 10, 
+            diamondResetThreshold: 100000,
+            obamiumResetThreshold: 1e18, // 1 Quintillion
+            saveKey: 'gemstoneMineSave',
+
+            // Explosives State
+            explosivesCount: 0, 
+            explosivesLastTrigger: Date.now(), 
+
+            // Costs
+            upgrade1Cost: 10, 
+            upgrade2Cost: 50, 
+            upgrade3Cost: 500, 
+            upgrade4Cost: 1000, 
+            upgrade5Cost: 5000, 
+            upgrade6Cost: 25000, 
+            searcherCost: 100000, 
+            critCost: 1, 
+        };
+        
+        // Configuration for upgrades
+        const upgradeConfigs = {
+            1: { costField: 'upgrade1Cost', amount: 1.0, type: 'gpc', baseCost: 10, costMultiplier: 1.15, currency: 'gemstones' },
+            2: { costField: 'upgrade2Cost', amount: 1, type: 'miner_unit', baseCost: 50, costMultiplier: 1.15, currency: 'gemstones' },
+            3: { costField: 'upgrade3Cost', amount: 1.0, type: 'miner_rate', baseCost: 500, costMultiplier: 1.5, currency: 'gemstones' },
+            4: { costField: 'upgrade4Cost', amount: 1, type: 'drill_unit', baseCost: 1000, costMultiplier: 1.5, currency: 'gemstones' },
+            5: { costField: 'upgrade5Cost', amount: 1, type: 'drill_improvement', baseCost: 5000, costMultiplier: 2.0, currency: 'gemstones' },
+            6: { costField: 'upgrade6Cost', amount: 1, type: 'explosives_unit', baseCost: 25000, costMultiplier: 1.5, currency: 'gemstones' },
+            7: { costField: 'searcherCost', amount: 1, type: 'searcher_multiplier', baseCost: 100000, costMultiplier: 12.5, currency: 'gemstones' },
+            'A': { costField: 'critCost', amount: 1, type: 'crit_chance', baseCost: 1, costMultiplier: 1.0, currency: 'diamonds' } 
+        };
+
+        // --- Utility Functions (Omitted for brevity, assumed to be the same as previous) ---
+        // ... showMessage, showFloatingText, pluralize, formatNumber ...
+
+        /**
+         * Shows a temporary message box for feedback (e.g., success, failure).
+         */
+        function showMessage(message, colorClass = 'bg-green-700') {
+            const box = document.getElementById('messageBox');
+            box.textContent = message;
+            box.className = `fixed bottom-4 left-1/2 transform -translate-x-1/2 p-3 rounded-lg shadow-xl transition-opacity duration-300 ease-out z-50 ${colorClass}`;
+            box.style.display = 'block';
+            box.style.opacity = '1';
+
+            setTimeout(() => {
+                box.style.opacity = '0';
+                setTimeout(() => {
+                    box.style.display = 'none';
+                }, 300); 
+            }, 1500);
+        }
+
+        /**
+         * Shows floating text feedback for clicks.
+         */
+        function showFloatingText(amount, isCrit) {
+            const clickButton = document.getElementById('clickButton');
+            const rect = clickButton.getBoundingClientRect();
+
+            const text = document.createElement('div');
+            text.textContent = `+${formatNumber(amount)}`;
+            text.style.position = 'fixed';
+            // Offset position slightly for a dynamic look
+            text.style.left = `${rect.left + rect.width / 2 + (Math.random() * 40 - 20)}px`;
+            text.style.top = `${rect.top + rect.height / 2 - 20}px`;
+            text.style.transition = 'all 1s ease-out';
+            text.style.opacity = '1';
+            text.style.pointerEvents = 'none'; // Essential so it doesn't block clicks
+            text.style.zIndex = '1000';
+            text.style.fontWeight = 'bold';
+            text.style.fontSize = '1.5rem';
+
+            if (isCrit) {
+                text.classList.add('crit-text');
+                text.textContent += ' CRIT!';
+                text.style.fontSize = '2rem';
+            } else {
+                text.style.color = '#fff';
+            }
+
+            document.body.appendChild(text);
+
+            // Animate it up and fade out
+            requestAnimationFrame(() => {
+                text.style.transform = 'translateY(-60px) scale(1.1)';
+                text.style.opacity = '0';
+            });
+
+            // Remove element after animation
+            setTimeout(() => {
+                text.remove();
+            }, 1000);
+        }
+
+        /**
+         * Handles the pluralization of the currency name.
+         */
+        function pluralize(amount) {
+            return Math.abs(amount) === 1 ? 'gemstone' : 'gemstones';
+        }
+        function pluralizeDiamond(amount) {
+            return Math.abs(amount) === 1 ? 'Diamond' : 'Diamonds';
+        }
+        function pluralizeObamium(amount) {
+            return Math.abs(amount) === 1 ? 'Obamium' : 'Obamium';
+        }
+
+        /**
+         * Formats a number for display, showing k, M, B, T, Qa, Qi, Sx, Sp, Oc, No, De.
+         */
+        function formatNumber(num) {
+            if (num === 0) return '0';
+            // Use Math.abs for proper magnitude handling
+            const absoluteNum = Math.abs(num);
+            if (absoluteNum < 10000) {
+                 return absoluteNum < 1000 ? absoluteNum.toFixed(0) : absoluteNum.toFixed(1);
+            }
+            // Suffixes for 10^3, 10^6, ..., 10^33 (Thousand to Decillion)
+            const suffixes = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "De"];
+            
+            const exp = Math.floor(Math.log10(absoluteNum) / 3);
+            const formatted = (absoluteNum / Math.pow(1000, exp)).toFixed(2);
+            return (num < 0 ? '-' : '') + formatted + suffixes[exp];
+        }
+
+        // --- Calculation Functions (Same as previous) ---
+        function calculateDiamondBoost() { return 1 + (game.diamonds * 2); }
+        function calculateSearcherMultiplier() { return 1 + (game.gemstoneSearcherCount * 2.5); }
+        function calculateObamiumMultiplier() { return 1 + (game.obamium * 5); }
+        
+        function calculateGlobalMultiplier() {
+            const diamondBoost = calculateDiamondBoost();
+            const searcherMultiplier = calculateSearcherMultiplier();
+            const obamiumMultiplier = calculateObamiumMultiplier();
+            return diamondBoost * searcherMultiplier * obamiumMultiplier; 
+        }
+
+        function calculateCritChance() {
+            return Math.min(5.00, game.critChanceLevel * 0.05);
+        }
+
+        function calculateDrillMultiplier() {
+            return 1 + (game.drillImprovementCount * 1.5);
+        }
+        
+        function calculateBaseGpc() {
+            const globalMultiplier = calculateGlobalMultiplier();
+            const drillMultiplier = calculateDrillMultiplier();
+            const totalDrillGpc = game.drills * game.drillGpcRate * drillMultiplier;
+            return (game.gpc + totalDrillGpc) * globalMultiplier; 
+        }
+
+        function calculateEffectiveGps() {
+            const globalMultiplier = calculateGlobalMultiplier();
+            const drillMultiplier = calculateDrillMultiplier();
+            const passiveMinerGps = game.miners * game.minerGpsRate;
+            const passiveDrillGps = game.drills * game.drillGpsRate * drillMultiplier;
+            return (passiveMinerGps + passiveDrillGps) * globalMultiplier; 
+        }
+
+        function calculateExplosivesOutput() {
+            const globalMultiplier = calculateGlobalMultiplier();
+            const outputMultiplier = 1 + (game.explosivesCount * 0.1);
+            return (game.explosivesBaseOutput * outputMultiplier) * globalMultiplier; 
+        }
+
+        function calculateExplosivesCooldown() {
+            const reducedTime = game.explosivesCount * 0.5;
+            return Math.max(5, game.explosivesBaseCooldown - reducedTime);
+        }
+        
+        function calculateDiamondGain() {
+            const baseDiamonds = Math.floor(game.gemstones / game.diamondResetThreshold);
+            const obamiumBoost = game.obamium * 100;
+            // The max potential diamonds you could have, if you had not prestieged before
+            const totalPotentialDiamonds = baseDiamonds + obamiumBoost; 
+            
+            // Diamond reset is incremental, so we only gain the difference from current diamond count
+            return Math.max(0, totalPotentialDiamonds - game.diamonds);
+        }
+        
+        function calculateObamiumGain() {
+            const totalPotentialObamium = Math.floor(game.gemstones / game.obamiumResetThreshold);
+            // Obamium reset is incremental, so we only gain the difference from current Obamium count
+            return Math.max(0, totalPotentialObamium - game.obamium);
+        }
+
+        // --- Core Interaction (Same as previous) ---
+        function clickGemstone() {
+            let gain = calculateBaseGpc();
+            let isCrit = false;
+            const critChance = calculateCritChance(); 
+            const critMultiplier = 500; 
+
+            if (Math.random() * 100 < critChance) {
+                gain *= critMultiplier;
+                isCrit = true;
+            }
+
+            game.gemstones += gain;
+            game.totalGemstonesEarned += gain;
+
+            const clickButton = document.getElementById('clickButton');
+            clickButton.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                clickButton.style.transform = 'scale(1)';
+            }, 100);
+
+            showFloatingText(gain, isCrit);
+            updateUI();
+            saveGame();
+        }
+
+        // --- Reset/Prestige Logic (CRITICALLY UPDATED) ---
+
+        /**
+         * Returns the state for all gemstone-related upgrades and costs,
+         * which are reset by the Diamond Prestige. Does NOT reset Diamonds/Obamium.
+         */
+        function getGemstoneUpgradeInitialState() {
+            return {
+                gemstones: 0,
+                gpc: 1, 
+                miners: 0,
+                minerGpsRate: 1.0, 
+                drills: 0, 
+                drillImprovementCount: 0,
+                explosivesCount: 0,
+                explosivesLastTrigger: Date.now(),
+                gemstoneSearcherCount: 0,
+                
+                // Costs
+                upgrade1Cost: 10, upgrade2Cost: 50, upgrade3Cost: 500, upgrade4Cost: 1000,
+                upgrade5Cost: 5000, upgrade6Cost: 25000, searcherCost: 100000,
+            };
+        }
+        
+        /**
+         * Returns the state for EVERYTHING below Obamium (used by Obamium Prestige).
+         * This is a complete wipe.
+         */
+        function getFullResetState() {
+            return {
+                ...getGemstoneUpgradeInitialState(), // Resets all gemstone upgrades
+                
+                // ALSO resets diamond-tier progress
+                diamonds: 0, 
+                totalGemstonesEarned: 0, 
+                critChanceLevel: 0, 
+                critCost: 1,
+            };
+        }
+
+        /**
+         * Handles the Obamium prestige reset (resets everything except Obamium count).
+         */
+        function resetGameForObamium() {
+            const obamiumToGain = calculateObamiumGain();
+
+            if (obamiumToGain <= 0) {
+                showMessage(`You need to possess at least ${formatNumber(game.obamiumResetThreshold)} gemstones for the next Obamium.`, 'bg-teal-700');
+                return;
+            }
+            
+            // --- Reset Logic ---
+            game.obamium += obamiumToGain;
+            
+            // Apply full reset for all fields BELOW Obamium
+            Object.assign(game, getFullResetState());
+
+            const newMultiplier = calculateObamiumMultiplier();
+            showMessage(`ULTIMATE PRESTIGE SUCCESSFUL! Gained ${obamiumToGain} Obamium. ALL PROGRESS RESET. Gemstone gain is now boosted by x${newMultiplier.toFixed(0)}!`, 'bg-teal-700');
+
+            updateUI();
+            saveGame();
+        }
+
+        /**
+         * Handles the diamond prestige reset (resets only gemstone upgrades/costs).
+         */
+        function resetGameForDiamonds() {
+            const diamondsToGain = calculateDiamondGain();
+
+            if (diamondsToGain <= 0) {
+                showMessage(`You need more gemstones (or more Obamium!) to gain the next Diamond.`, 'bg-fuchsia-700');
+                return;
+            }
+
+            // --- Reset Logic ---
+            game.diamonds += diamondsToGain;
+            
+            // Apply reset for only gemstone-related fields, preserving Diamond/Obamium/Crit
+            Object.assign(game, getGemstoneUpgradeInitialState());
+            
+            const totalBoost = calculateDiamondBoost();
+            showMessage(`Prestige successful! Gained ${diamondsToGain} Diamond(s). Diamond Boost is now ${totalBoost.toFixed(0)}x!`, 'bg-fuchsia-700');
+
+            updateUI();
+            saveGame();
+        }
+
+
+        // --- UI & Game Loop Functions (Same as previous) ---
+
+        function updateUI() {
+            const totalGps = calculateEffectiveGps();
+            const diamondBoost = calculateDiamondBoost();
+            const obamiumMultiplier = calculateObamiumMultiplier();
+            const globalMultiplier = calculateGlobalMultiplier();
+            const explosivesOutput = calculateExplosivesOutput();
+            const explosivesCooldown = calculateExplosivesCooldown();
+            
+            const diamondsToGain = calculateDiamondGain();
+            const obamiumToGain = calculateObamiumGain();
+            
+            // --- Main Display ---
+            document.getElementById('gemstoneCount').textContent = `${formatNumber(game.gemstones)} ${pluralize(game.gemstones)}`;
+            document.getElementById('gpcDisplay').textContent = formatNumber(calculateBaseGpc()); 
+            document.getElementById('gpsDisplay').textContent = formatNumber(totalGps);
+            document.getElementById('explosivesOutputDisplay').textContent = formatNumber(explosivesOutput);
+            document.getElementById('globalMultiplierDisplay').textContent = globalMultiplier.toFixed(1);
+            
+            // --- Prestige Display ---
+            // Diamonds
+            document.getElementById('diamondCount').textContent = game.diamonds;
+            document.getElementById('diamondBoostDisplay').textContent = `${diamondBoost.toFixed(0)}x`;
+            document.getElementById('currentGemstonesDisplay').textContent = formatNumber(game.gemstones);
+            document.getElementById('diamondsToGainDisplay').textContent = diamondsToGain;
+
+            const resetButton = document.getElementById('resetButton');
+            resetButton.textContent = `Prestige & Reset (Gain ${diamondsToGain} Diamond${diamondsToGain === 1 ? '' : 's'})`;
+            
+            if (diamondsToGain > 0) {
+                resetButton.disabled = false;
+                resetButton.classList.add('animate-pulse', 'bg-fuchsia-500', 'hover:bg-fuchsia-400');
+            } else {
+                resetButton.disabled = true;
+                resetButton.classList.remove('animate-pulse', 'bg-fuchsia-500', 'hover:bg-fuchsia-400');
+            }
+            
+            // Obamium
+            document.getElementById('obamiumCount').textContent = game.obamium;
+            document.getElementById('obamiumMultiplierDisplay').textContent = obamiumMultiplier.toFixed(0);
+            document.getElementById('currentObamiumGemstonesDisplay').textContent = formatNumber(game.gemstones);
+            document.getElementById('obamiumToGainDisplay').textContent = obamiumToGain;
+
+            const obamiumResetButton = document.getElementById('obamiumResetButton');
+            obamiumResetButton.textContent = `Prestige for Obamium (Gain ${obamiumToGain} ${pluralizeObamium(obamiumToGain)})`;
+
+            if (obamiumToGain > 0) {
+                obamiumResetButton.disabled = false;
+                obamiumResetButton.classList.add('animate-pulse', 'bg-teal-500', 'hover:bg-teal-400');
+            } else {
+                obamiumResetButton.disabled = true;
+                obamiumResetButton.classList.remove('animate-pulse', 'bg-teal-500', 'hover:bg-teal-400');
+            }
+
+
+            // --- Critical Chance Display (Upgrade 'A') ---
+            const currentCritChance = calculateCritChance();
+            document.getElementById('critChanceDisplay').textContent = currentCritChance.toFixed(2);
+            document.getElementById('currentCritChance').textContent = currentCritChance.toFixed(2);
+            document.getElementById('currentCritLevel').textContent = game.critChanceLevel;
+            
+            // --- Searcher Multiplier Display (Upgrade 7) ---
+            const searcherMultiplier = calculateSearcherMultiplier();
+            document.getElementById('currentSearcherMultiplier').textContent = searcherMultiplier.toFixed(1);
+            document.getElementById('currentSearcherLevel').textContent = game.gemstoneSearcherCount;
+
+            // --- Explosives Cooldown Bar ---
+            const now = Date.now();
+            const cooldownMs = explosivesCooldown * 1000;
+            const timeSinceLastTrigger = now - game.explosivesLastTrigger;
+            const timeRemaining = Math.max(0, cooldownMs - timeSinceLastTrigger) / 1000;
+            const progressPercent = Math.min(100, (timeSinceLastTrigger / cooldownMs) * 100);
+            
+            document.getElementById('explosivesTimeRemaining').textContent = timeRemaining.toFixed(1);
+            document.getElementById('explosivesProgressBar').style.width = `${progressPercent}%`;
+
+            if (game.explosivesCount > 0) {
+                document.getElementById('explosivesCooldownContainer').classList.remove('hidden');
+            } else {
+                document.getElementById('explosivesCooldownContainer').classList.add('hidden');
+            }
+            
+            // --- Upgrades UI ---
+            updateButtonState(1); updateButtonState(2); updateButtonState(3);
+            updateButtonState(4); updateButtonState(5); updateButtonState(6);
+            updateButtonState(7); 
+            updateButtonState('A'); 
+            
+            // Update detailed texts 
+            document.getElementById('currentGPC').textContent = game.gpc.toFixed(0); 
+            document.getElementById('currentMiners').textContent = game.miners;
+            document.getElementById('currentMinerGpsRate').textContent = game.minerGpsRate.toFixed(1);
+            document.getElementById('currentDrills').textContent = game.drills;
+            document.getElementById('currentDrillImprovements').textContent = game.drillImprovementCount;
+            document.getElementById('currentExplosivesLevel').textContent = game.explosivesCount;
+        }
+
+        function updateButtonState(id) {
+            const config = upgradeConfigs[id];
+            const button = document.getElementById(`buyUpgrade${id}`); 
+            const costDisplay = document.getElementById(`costUpgrade${id}`);
+            if (!button || !costDisplay) return; 
+            
+            const cost = game[config.costField];
+            const currency = config.currency === 'diamonds' ? game.diamonds : game.gemstones;
+            
+            const isCritMaxed = config.type === 'crit_chance' && game.critChanceLevel >= game.critChanceMaxLevel;
+
+            let color;
+            if (id === 1) color = 'yellow'; else if (id === 2) color = 'blue';
+            else if (id === 3) color = 'green'; else if (id === 4) color = 'red'; 
+            else if (id === 5) color = 'purple'; else if (id === 6) color = 'orange'; 
+            else if (id === 7) color = 'cyan'; else if (id === 'A') color = 'fuchsia'; 
+
+            const activeClasses = `bg-${color}-600 hover:bg-${color}-500`;
+            const disabledClasses = 'disabled:bg-gray-600 disabled:opacity-50';
+
+            const formattedCost = config.currency === 'diamonds' ? cost : formatNumber(cost);
+            costDisplay.textContent = formattedCost;
+
+            if (currency >= cost && !isCritMaxed) {
+                button.disabled = false;
+                button.classList.remove(...disabledClasses.split(' '));
+                button.classList.add(...activeClasses.split(' '));
+                
+                if (button.textContent.includes('MAX LEVEL')) {
+                    const currencyText = config.currency === 'diamonds' ? pluralizeDiamond(cost) : pluralize(cost);
+                    button.innerHTML = `Buy for <span id="costUpgrade${id}">${formattedCost}</span> ${currencyText}`;
+                }
+
+            } else {
+                button.disabled = true;
+                button.classList.add(...disabledClasses.split(' '));
+                button.classList.remove(...activeClasses.split(' '));
+                
+                if (isCritMaxed) {
+                    button.innerHTML = "MAX LEVEL";
+                } else {
+                    if (button.textContent.includes('MAX LEVEL')) {
+                        const currencyText = config.currency === 'diamonds' ? pluralizeDiamond(cost) : pluralize(cost);
+                        button.innerHTML = `Buy for <span id="costUpgrade${id}">${formattedCost}</span> ${currencyText}`;
+                    }
+                }
+            }
+        }
+
+        function buyUpgrade(id) {
+            const config = upgradeConfigs[id];
+            const cost = game[config.costField];
+            const currencyField = config.currency === 'diamonds' ? 'diamonds' : 'gemstones';
+            const currentCurrency = game[currencyField];
+
+            if (currentCurrency >= cost) {
+                
+                if (config.type === 'crit_chance') {
+                    if (game.critChanceLevel >= game.critChanceMaxLevel) {
+                        showMessage(`Critical Chance is already maxed at ${game.critChanceMaxLevel} levels.`, 'bg-blue-700');
+                        return;
+                    }
+                    game.diamonds -= cost;
+                    game.critChanceLevel += config.amount;
+                    const newChance = calculateCritChance();
+                    showMessage(`Critical Chance purchased! Now ${newChance.toFixed(2)}% chance to crit x500.`, 'bg-fuchsia-700');
+
+                } else if (config.type === 'searcher_multiplier') {
+                    game.gemstones -= cost;
+                    game.gemstoneSearcherCount += config.amount;
+                    game[config.costField] = cost * config.costMultiplier;
+                    const newMultiplier = calculateSearcherMultiplier();
+                    showMessage(`Better Gemstone Searchers purchased! All gains boosted by ${newMultiplier.toFixed(1)}x.`, 'bg-cyan-700');
+
+                } else {
+                    game.gemstones -= cost;
+
+                    if (config.type === 'gpc') { game.gpc += config.amount; showMessage(`Purchased Pickaxe Power! Base GPC increased.`); } 
+                    else if (config.type === 'miner_unit') { game.miners += config.amount; showMessage(`Deployed an Auto-Miner! Total Miners: ${game.miners}.`); } 
+                    else if (config.type === 'miner_rate') { game.minerGpsRate += config.amount; showMessage(`Reinforced Pickaxes acquired! Miner rate is now ${game.minerGpsRate.toFixed(1)} GPS/miner.`); } 
+                    else if (config.type === 'drill_unit') { game.drills += config.amount; showMessage(`Drill deployed! Significant boost.`); } 
+                    else if (config.type === 'drill_improvement') { game.drillImprovementCount += config.amount; const newMultiplier = calculateDrillMultiplier(); showMessage(`Drill Improvement purchased! Drills are now ${newMultiplier.toFixed(1)}x effective.`); } 
+                    else if (config.type === 'explosives_unit') {
+                        game.explosivesCount += config.amount;
+                        if (game.explosivesCount === 1) { game.explosivesLastTrigger = Date.now(); } 
+                        const newOutput = calculateExplosivesOutput();
+                        const newCooldown = calculateExplosivesCooldown();
+                        showMessage(`Explosives upgraded! Base Output: ${formatNumber(newOutput)}, Cooldown: ${newCooldown.toFixed(1)}s.`, 'bg-orange-700');
+                    }
+                    
+                    game[config.costField] = cost * config.costMultiplier;
+                }
+
+                updateUI();
+                saveGame();
+            } else {
+                const requiredCurrency = config.currency === 'diamonds' 
+                    ? `${cost} ${pluralizeDiamond(cost)}` 
+                    : `${formatNumber(cost)} ${pluralize(cost)}`;
+                    
+                showMessage(`Not enough ${currencyField}! You need ${requiredCurrency}.`, 'bg-red-700');
+            }
+        }
+
+
+        function gameLoop() {
+            const passiveIncome = calculateEffectiveGps();
+            const income = passiveIncome / 10;
+            
+            game.gemstones += income;
+            game.totalGemstonesEarned += income; 
+
+            if (game.explosivesCount > 0) {
+                const now = Date.now();
+                const cooldownMs = calculateExplosivesCooldown() * 1000;
+                
+                if (now - game.explosivesLastTrigger >= cooldownMs) {
+                    const output = calculateExplosivesOutput();
+                    game.gemstones += output;
+                    game.totalGemstonesEarned += output; 
+                    game.explosivesLastTrigger = now; 
+                    
+                    showMessage(`BOOM! Explosives generated ${formatNumber(output)} ${pluralize(output)}!`, 'bg-orange-700');
+                }
+            }
+            
+            updateUI();
+            if (gameLoop.counter % 50 === 0) {
+                saveGame();
+            }
+            gameLoop.counter++;
+        }
+        gameLoop.counter = 0; 
+
+        // --- Save/Load System ---
+
+        /**
+         * Saves the current game state to local storage after encoding.
+         */
+        function saveGame() {
+            try {
+                const saveState = JSON.stringify({
+                    gemstones: game.gemstones, gpc: game.gpc, miners: game.miners,
+                    minerGpsRate: game.minerGpsRate, drills: game.drills, 
+                    drillImprovementCount: game.drillImprovementCount, explosivesCount: game.explosivesCount, 
+                    explosivesLastTrigger: game.explosivesLastTrigger, diamonds: game.diamonds,
+                    obamium: game.obamium, 
+                    totalGemstonesEarned: game.totalGemstonesEarned, critChanceLevel: game.critChanceLevel, 
+                    gemstoneSearcherCount: game.gemstoneSearcherCount, 
+                    
+                    // Costs
+                    upgrade1Cost: game.upgrade1Cost, upgrade2Cost: game.upgrade2Cost,
+                    upgrade3Cost: game.upgrade3Cost, upgrade4Cost: game.upgrade4Cost, 
+                    upgrade5Cost: game.upgrade5Cost, upgrade6Cost: game.upgrade6Cost, 
+                    searcherCost: game.searcherCost, critCost: game.critCost,
+                });
+                const encodedState = btoa(saveState);
+                localStorage.setItem(game.saveKey, encodedState);
+            } catch (error) {
+                console.error("Could not save game:", error);
+            }
+        }
+
+        /**
+         * Loads the game state from local storage on startup.
+         */
+        function loadGame() {
+            try {
+                const encodedState = localStorage.getItem(game.saveKey);
+                if (encodedState) {
+                    const decodedState = atob(encodedState);
+                    const loadedGame = JSON.parse(decodedState);
+                    
+                    game.gemstones = parseFloat(loadedGame.gemstones) || 0;
+                    game.gpc = parseFloat(loadedGame.gpc) || 1;
+                    game.miners = parseInt(loadedGame.miners) || 0;
+                    game.drills = parseInt(loadedGame.drills) || 0; 
+                    game.drillImprovementCount = parseInt(loadedGame.drillImprovementCount) || 0;
+                    game.explosivesCount = parseInt(loadedGame.explosivesCount) || 0;
+                    game.explosivesLastTrigger = parseInt(loadedGame.explosivesLastTrigger) || Date.now();
+                    game.diamonds = parseInt(loadedGame.diamonds) || 0; 
+                    game.obamium = parseInt(loadedGame.obamium) || 0; 
+                    game.totalGemstonesEarned = parseFloat(loadedGame.totalGemstonesEarned) || 0;
+                    game.critChanceLevel = parseInt(loadedGame.critChanceLevel) || 0; 
+                    game.gemstoneSearcherCount = parseInt(loadedGame.gemstoneSearcherCount) || 0; 
+                    
+                    game.minerGpsRate = parseFloat(loadedGame.minerGpsRate) || 1.0; 
+                    game.upgrade1Cost = parseFloat(loadedGame.upgrade1Cost) || 10;
+                    game.upgrade2Cost = parseFloat(loadedGame.upgrade2Cost) || 50;
+                    game.upgrade3Cost = parseFloat(loadedGame.upgrade3Cost) || 500; 
+                    game.upgrade4Cost = parseFloat(loadedGame.upgrade4Cost) || 1000; 
+                    game.upgrade5Cost = parseFloat(loadedGame.upgrade5Cost) || 5000; 
+                    game.upgrade6Cost = parseFloat(loadedGame.upgrade6Cost) || 25000;
+                    game.searcherCost = parseFloat(loadedGame.searcherCost) || 100000; 
+                    game.critCost = parseFloat(loadedGame.critCost) || 1;
+                    
+                    showMessage("Game progress loaded successfully!", 'bg-gray-600');
+                }
+            } catch (error) {
+                console.error("Could not load game:", error);
+                localStorage.removeItem(game.saveKey); 
+                showMessage("Corrupted save file detected and cleared. Starting new game.", 'bg-red-700');
+            }
+            updateUI();
+        }
+        
+        function exportSave() {
+            saveGame(); 
+            const encodedState = localStorage.getItem(game.saveKey);
+            const saveDataField = document.getElementById('saveDataField');
+            
+            if (encodedState) {
+                saveDataField.value = encodedState;
+                saveDataField.select();
+                saveDataField.setSelectionRange(0, 99999); 
+                try {
+                    document.execCommand('copy');
+                    showMessage("Save string copied to clipboard! Share this data on GitHub or elsewhere.", 'bg-indigo-600');
+                } catch (err) {
+                    showMessage("Failed to copy save string. Please copy it manually.", 'bg-yellow-600');
+                }
+            } else {
+                showMessage("No game data to export!", 'bg-red-700');
+            }
+        }
+
+        function importSavePrompt() {
+            const inputString = document.getElementById('saveDataField').value.trim();
+            if (!inputString) {
+                showMessage("Please paste a save string into the text box first.", 'bg-red-700');
+                return;
+            }
+
+            try {
+                const decodedState = atob(inputString);
+                JSON.parse(decodedState); 
+                
+                localStorage.setItem(game.saveKey, inputString);
+                loadGame(); 
+                showMessage("Game successfully imported and loaded!", 'bg-green-700');
+            } catch (e) {
+                console.error("Import failed:", e);
+                showMessage("Import failed: Invalid save string format.", 'bg-red-700');
+            }
+        }
+        
+        function hardReset() {
+            const confirmReset = window.prompt("Type 'RESET' to confirm you want to permanently delete ALL progress. This action cannot be undone.");
+
+            if (confirmReset === 'RESET') { 
+                localStorage.removeItem(game.saveKey);
+                Object.assign(game, {
+                    gemstones: 0, gpc: 1, miners: 0, minerGpsRate: 1.0, drills: 0, 
+                    drillImprovementCount: 0, explosivesCount: 0, explosivesLastTrigger: Date.now(), 
+                    explosivesBaseOutput: 25000, explosivesBaseCooldown: 10, 
+                    diamonds: 0, obamium: 0, 
+                    totalGemstonesEarned: 0, critChanceLevel: 0, critChanceMaxLevel: 100,
+                    gemstoneSearcherCount: 0, 
+                    upgrade1Cost: 10, upgrade2Cost: 50, upgrade3Cost: 500, upgrade4Cost: 1000, 
+                    upgrade5Cost: 5000, upgrade6Cost: 25000, 
+                    searcherCost: 100000, critCost: 1, 
+                    diamondResetThreshold: 100000, obamiumResetThreshold: 1e18, 
+                    saveKey: 'gemstoneMineSave'
+                });
+                document.getElementById('saveDataField').value = '';
+                updateUI();
+                showMessage("Game has been permanently reset!", 'bg-red-700');
+            } else if (confirmReset !== null) {
+                 showMessage("Reset cancelled.", 'bg-blue-700');
+            }
+        }
+
+
+        // --- Initialization ---
+
+        window.onload = function() {
+            loadGame();
+            setInterval(gameLoop, 100); 
+        };
+
+    </script>
+</body>
+</html>
+
